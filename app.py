@@ -3,7 +3,7 @@ DataLens AI — LLM-Powered Automated Exploratory Data Analysis Tool
 Main Streamlit Application
 
 Architecture: Sidebar navigation and interactive Plotly dashboard.
-LLM Backend: Google Gemini (gemini-1.5-flash / gemini-1.5-pro)
+LLM Backend: Google Gemini
 """
 
 import traceback
@@ -43,7 +43,7 @@ def init_session():
         "profile_text": None,
         "filename": None,
         "gemini_key": "",
-        "gemini_model": "gemini-1.5-flash",
+        "gemini_model": llm_engine.GEMINI_MODEL,
         "key_validated": False,
         "insights_text": None,
         "chat_history": [],          # list of {"role": "user"|"assistant", "content": "..."}
@@ -123,32 +123,24 @@ with st.sidebar:
             st.session_state.gemini_key = api_key_input
             st.session_state.key_validated = False
 
-        col_v, col_m = st.columns([1, 1])
-        with col_v:
-            if st.button("✔ Validate", use_container_width=True, type="secondary"):
-                if st.session_state.gemini_key:
-                    with st.spinner("Validating..."):
-                        ok, msg = llm_engine.validate_api_key(st.session_state.gemini_key)
-                        st.session_state.key_validated = ok
-                    if ok:
-                        st.success("✓ Valid")
-                    else:
-                        st.error(msg)
-                else:
-                    st.warning("Enter an API key first.")
-
-        if st.session_state.key_validated:
-            st.markdown('<div style="color:#00C853;font-size:0.8rem;">✓ API key active</div>', unsafe_allow_html=True)
-
-        # ── Model Selection ────────────────────────────────────────────────────
-        st.markdown("Gemini model")
         model_choice = st.selectbox(
-            "Select Gemini model",
-            options=llm_engine.list_available_models(),
-            index=0,
-            label_visibility="collapsed",
+            "Gemini model", options=list(llm_engine.MODELS),
+            format_func=llm_engine.MODELS.get,
         )
-        st.session_state.gemini_model = model_choice
+        if model_choice != st.session_state.gemini_model:
+            st.session_state.gemini_model = model_choice
+            st.session_state.key_validated = False
+        st.caption("Both models offer a free tier. Quotas and billing depend on your Google project.")
+        st.caption("AI requests send a profile including up to three sample rows to Google. "
+                   "Ask AI also sends your conversation.")
+        if st.button("Validate model access", use_container_width=True):
+            with st.spinner("Checking access…"):
+                ok, msg = llm_engine.validate_api_key(st.session_state.gemini_key, model_choice)
+            st.session_state.key_validated = ok
+            if not ok:
+                st.error(msg)
+        if st.session_state.key_validated:
+            st.success(f"{llm_engine.MODELS[model_choice]} verified")
 
 df = st.session_state.df
 profile = st.session_state.profile
@@ -385,7 +377,7 @@ if page == "AI Insights":
             key="gen_insights_btn",
         )
     with col_model:
-        st.markdown(f"<div style='padding:0.6rem; background:rgba(108,99,255,0.1); border-radius:8px; font-size:0.85rem; color:#C4B5FD; text-align:center;'>Model: {st.session_state.gemini_model}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='padding:0.6rem; background:rgba(108,99,255,0.1); border-radius:8px; font-size:0.85rem; color:#C4B5FD; text-align:center;'>Model: {llm_engine.MODELS[st.session_state.gemini_model]}</div>", unsafe_allow_html=True)
 
     if gen_btn:
         if not st.session_state.gemini_key:
@@ -402,7 +394,6 @@ if page == "AI Insights":
                     st.success("✅ Insights generated successfully!")
                 except Exception as e:
                     st.error(f"❌ Failed to generate insights: {e}")
-                    st.code(traceback.format_exc())
 
     # ── Display Insights ──────────────────────────────────────────────────
     if st.session_state.insights_text:
@@ -487,20 +478,16 @@ if page == "Ask AI":
         if not st.session_state.gemini_key:
             st.error("❌ Please enter your Gemini API key in the sidebar first.")
         else:
-            # Add user message
-            st.session_state.chat_history.append({"role": "user", "content": user_question.strip()})
-
             with st.spinner("🧠 Thinking..."):
                 try:
-                    # Build history without the latest user message (already appended)
-                    history_for_api = st.session_state.chat_history[:-1]
                     response = llm_engine.chat_with_data(
                         user_message=user_question.strip(),
-                        conversation_history=history_for_api,
+                        conversation_history=st.session_state.chat_history,
                         profile_text=st.session_state.profile_text,
                         api_key=st.session_state.gemini_key,
                         model_name=st.session_state.gemini_model,
                     )
+                    st.session_state.chat_history.append({"role": "user", "content": user_question.strip()})
                     st.session_state.chat_history.append({"role": "model", "content": response})
                     st.rerun()
                 except Exception as e:

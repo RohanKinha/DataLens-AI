@@ -16,7 +16,7 @@ short_description: LLM-Powered Automated Exploratory Data Analysis Tool
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.32+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
-![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google_Gemini-3.8_Flash_+_4_Hydrogen-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-5.19+-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)
 
 **Upload CSV, Excel or JSON. Get full EDA in seconds. No code required.**
@@ -95,7 +95,7 @@ DataLens-AI/
 | Category | Technology |
 |----------|-----------|
 | UI | Streamlit |
-| LLM | Google Gemini (2.5 Flash / 1.5 Pro) |
+| LLM | Google Gemini (3.8 Flash / 4 Hydrogen) |
 | Data | Pandas, NumPy, SciPy |
 | Visualization | Plotly, Seaborn |
 | ML / Stats | Scikit-learn |
@@ -116,7 +116,9 @@ DataLens-AI/
 
 ## Privacy
 
-Your dataset is processed **entirely locally**. Only the statistical profile (not raw data) is sent to the Gemini API. No data is stored or logged.
+Profiling runs on the Streamlit host. AI Insights and Ask AI send the dataset profile, including frequent values and up to three sample rows, to Google. Ask AI includes the chat history. Avoid sensitive data.
+
+In **AI settings**, select Gemini 3.8 Flash (default) or Gemini 4 Hydrogen. Chat uses low thinking for responsiveness and reports use medium thinking. Validation makes one short request with the selected model. Both models have [free-tier pricing](https://aistudio.google.com/docs/pricing), subject to project limits. Billing-enabled projects can incur charges.
 
 ---
 

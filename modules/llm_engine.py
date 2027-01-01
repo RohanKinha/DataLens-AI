@@ -3,15 +3,14 @@ LLM Engine Module for DataLens AI
 Uses Google Gemini to generate AI-powered insights, narratives, and chat responses.
 """
 
-import google.generativeai as genai
-from typing import List, Dict, Optional, Generator
+from google import genai
+from google.genai import errors, types
 
-
-# ─────────────────────────────────────────────
-# Configuration
-# ─────────────────────────────────────────────
-
-GEMINI_MODEL = "gemini-2.5-flash"  # fast and capable; user can override
+GEMINI_MODEL = "gemini-3.8-flash"
+MODELS = {
+    GEMINI_MODEL: "Gemini 3.8 Flash",
+    "gemini-4-hydrogen": "Gemini 4 Hydrogen",
+}
 
 SYSTEM_PROMPT_INSIGHTS = """You are DataLens AI's data analyst — an expert data scientist who produces
 clear, insightful, and actionable Exploratory Data Analysis reports for both technical and 
@@ -65,154 +64,58 @@ If you're unsure about something, say so honestly rather than guessing."""
 # Core Functions
 # ─────────────────────────────────────────────
 
-def configure_gemini(api_key: str) -> bool:
-    """Configure the Gemini API with the provided key. Returns True on success."""
+def _generate(api_key, model_name, instruction, contents, level):
+    if model_name not in MODELS:
+        raise ValueError("Select a supported Gemini model in AI settings.")
+    config = types.GenerateContentConfig(
+        system_instruction=instruction,
+        thinking_config=types.ThinkingConfig(thinking_level=level),
+    )
+    # Keep API credentials isolated between concurrent Streamlit sessions.
     try:
-        genai.configure(api_key=api_key)
-        return True
+        with genai.Client(api_key=api_key.strip()) as client:
+            result = client.models.generate_content(
+                model=model_name, contents=contents, config=config,
+            )
+    except errors.APIError as exc:
+        message = {
+            400: "Check your API key and request size.",
+            401: "Check your Gemini API key.",
+            403: "Your key does not have access to this model.",
+            404: "Model unavailable. Choose another model in AI settings.",
+            429: "Quota reached. Wait or check your project limits in AI Studio.",
+            503: "Model busy. Try again later.",
+        }.get(exc.code, "Gemini request failed. Try again later.")
+        raise RuntimeError(message) from None
     except Exception:
-        return False
+        raise RuntimeError("Could not connect to Gemini. Check your connection and API key.") from None
+    if not result.text:
+        raise RuntimeError("Gemini returned no text. Try rephrasing your request.")
+    return result.text
 
 
-def generate_insights(
-    profile_text: str,
-    api_key: str,
-    model_name: str = GEMINI_MODEL,
-) -> str:
-    """
-    Generate a full EDA narrative insight report from the dataset profile.
-    Returns the markdown-formatted report string.
-    """
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel(
-        model_name=model_name,
-        system_instruction=SYSTEM_PROMPT_INSIGHTS,
-    )
-
-    prompt = f"""Please analyze the following dataset profile and produce a comprehensive EDA report:
-
-{profile_text}
-
-Generate the full structured report as described in your instructions."""
-
-    response = model.generate_content(
-        prompt,
-        generation_config=genai.GenerationConfig(
-            temperature=0.4,
-            max_output_tokens=4096,
-        ),
-    )
-    return response.text
+def generate_insights(profile_text: str, api_key: str, model_name: str = GEMINI_MODEL) -> str:
+    return _generate(api_key, model_name, SYSTEM_PROMPT_INSIGHTS,
+                     f"Analyze this dataset profile and write the full report:\n{profile_text}", "MEDIUM")
 
 
-def chat_with_data(
-    user_message: str,
-    conversation_history: List[Dict[str, str]],
-    profile_text: str,
-    api_key: str,
-    model_name: str = GEMINI_MODEL,
-) -> str:
-    """
-    Multi-turn conversational interface for dataset querying.
-    
-    Args:
-        user_message: The latest user question.
-        conversation_history: List of {"role": "user"/"model", "parts": "..."} dicts.
-        profile_text: Serialized dataset profile for context.
-        api_key: Gemini API key.
-        model_name: Gemini model to use.
-    
-    Returns:
-        The assistant's response as a string.
-    """
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel(
-        model_name=model_name,
-        system_instruction=SYSTEM_PROMPT_CHAT,
-    )
-
-    # Build the full history with profile context
-    profile_context = f"""DATASET PROFILE FOR REFERENCE:
-{profile_text}
-
---- Conversation begins below ---"""
-
-    # Convert our history format to Gemini's format
-    gemini_history = []
-
-    # Inject profile context as first user message if history is empty
-    if not conversation_history:
-        gemini_history = [
-            {
-                "role": "user",
-                "parts": [profile_context],
-            },
-            {
-                "role": "model",
-                "parts": ["I've reviewed the dataset profile. I'm ready to answer your questions about this data. What would you like to know?"],
-            },
-        ]
-    else:
-        # First message pair is always the profile context
-        gemini_history = [
-            {
-                "role": "user",
-                "parts": [profile_context],
-            },
-            {
-                "role": "model",
-                "parts": ["I've reviewed the dataset profile. I'm ready to answer your questions about this data. What would you like to know?"],
-            },
-        ]
-        # Add the rest of the conversation
-        for msg in conversation_history:
-            gemini_history.append({
-                "role": msg["role"],
-                "parts": [msg["content"]],
-            })
-
-    chat = model.start_chat(history=gemini_history)
-    response = chat.send_message(
-        user_message,
-        generation_config=genai.GenerationConfig(
-            temperature=0.6,
-            max_output_tokens=2048,
-        ),
-    )
-    return response.text
+def chat_with_data(user_message: str, conversation_history: list, profile_text: str,
+                   api_key: str, model_name: str = GEMINI_MODEL) -> str:
+    turns = [*conversation_history, {"role": "user", "content": user_message}]
+    contents = []
+    for index, turn in enumerate(turns):
+        text = turn["content"]
+        if index == 0:
+            text = f"Dataset profile for reference:\n{profile_text}\n\nQuestion: {text}"
+        contents.append(types.Content(role=turn["role"], parts=[types.Part(text=text)]))
+    return _generate(api_key, model_name, SYSTEM_PROMPT_CHAT, contents, "LOW")
 
 
-def validate_api_key(api_key: str) -> tuple[bool, str]:
-    """
-    Validate a Gemini API key by making a minimal test call.
-    Returns (is_valid, message).
-    """
-    if not api_key or len(api_key) < 10:
-        return False, "API key appears too short or empty."
+def validate_api_key(api_key: str, model_name: str = GEMINI_MODEL) -> tuple[bool, str]:
+    if not api_key.strip():
+        return False, "Enter a Gemini API key."
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel(GEMINI_MODEL)
-        model.generate_content(
-            "Say 'OK' in one word.",
-            generation_config=genai.GenerationConfig(max_output_tokens=10),
-        )
-        return True, "API key validated successfully."
-    except Exception as e:
-        err = str(e)
-        if "API_KEY_INVALID" in err or "invalid" in err.lower():
-            return False, "Invalid API key. Please check your Gemini API key."
-        elif "quota" in err.lower():
-            return False, "API quota exceeded. Try again later."
-        else:
-            return False, f"Connection error: {err}"
-
-
-def list_available_models() -> List[str]:
-    """Return available Gemini model names for display."""
-    return [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
-        "gemini-2.0-flash-thinking-exp",
-    ]
+        _generate(api_key, model_name, "Reply only with OK.", "Test connection.", "LOW")
+    except (RuntimeError, ValueError) as exc:
+        return False, str(exc)
+    return True, "Model access verified."
