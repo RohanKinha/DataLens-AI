@@ -21,6 +21,8 @@ short_description: LLM-Powered Automated Exploratory Data Analysis Tool
 
 **Upload CSV, Excel or JSON. Get full EDA in seconds. No code required.**
 
+[Open on Streamlit](https://datalens-ai-project.streamlit.app/) · [Open on Hugging Face](https://rohan-kinha-datalens-ai.hf.space/) · [GitHub repository](https://github.com/RohanKinha/DataLens-AI)
+
 </div>
 
 ---
@@ -58,7 +60,7 @@ Select **Get started** on Home to upload a dataset and open Data Profile. Hover 
 ## Installation
 
 ```bash
-git clone https://github.com/RohanKinha/smartEDA.git DataLens-AI
+git clone https://github.com/RohanKinha/DataLens-AI.git DataLens-AI
 cd DataLens-AI
 pip install -r requirements.txt
 streamlit run app.py
