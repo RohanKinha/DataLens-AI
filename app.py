@@ -1,5 +1,5 @@
 """
-SmartEDA — LLM-Powered Automated Exploratory Data Analysis Tool
+DataLens AI — LLM-Powered Automated Exploratory Data Analysis Tool
 Main Streamlit Application
 
 Architecture: Modular, tab-based UI with 7 analysis sections.
@@ -10,15 +10,16 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import traceback
+from pathlib import Path
 
 # ── Page configuration (MUST be first Streamlit call) ────────────────────────
 st.set_page_config(
-    page_title="SmartEDA — AI-Powered EDA",
+    page_title="DataLens AI — AI-Powered EDA",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded",
     menu_items={
-        "About": "SmartEDA: LLM-Powered Automated Exploratory Data Analysis Tool | Built with Google Gemini + Streamlit",
+        "About": "DataLens AI: LLM-Powered Automated Exploratory Data Analysis Tool | Built with Google Gemini + Streamlit",
     },
 )
 
@@ -70,7 +71,7 @@ with st.sidebar:
     st.markdown("""
     <div style="text-align:center; padding: 1rem 0 0.5rem;">
         <span style="font-size:2.8rem;">🧠</span>
-        <h2 style="color:#6C63FF; margin:0.3rem 0 0; font-size:1.5rem; font-weight:800;">SmartEDA</h2>
+        <h2 style="color:#6C63FF; margin:0.3rem 0 0; font-size:1.5rem; font-weight:800;">DataLens AI</h2>
         <p style="color:#8B86C8; font-size:0.8rem; margin:0;">LLM-Powered EDA Platform</p>
     </div>
     <hr style="border-color:rgba(108,99,255,0.25); margin: 1rem 0;">
@@ -79,9 +80,9 @@ with st.sidebar:
     # ── File Upload ────────────────────────────────────────────────────────
     st.markdown("### 📁 Upload Dataset")
     uploaded_file = st.file_uploader(
-        "Choose a CSV file",
-        type=["csv"],
-        help="Upload any CSV dataset up to 200 MB",
+        "Choose a CSV, Excel or JSON file",
+        type=["csv", "xlsx", "xls", "json"],
+        help="Upload up to 200 MB. Excel uses the first worksheet. For JSON, use an array of records or an object of columns.",
         label_visibility="collapsed",
     )
 
@@ -159,7 +160,7 @@ with st.sidebar:
 
     st.markdown("""
     <div style="margin-top:2rem; text-align:center; color:#4A4A6A; font-size:0.72rem;">
-        SmartEDA v1.0 · Built with ❤️ using<br>Streamlit + Google Gemini + Plotly
+        DataLens AI v1.0 · Built with ❤️ using<br>Streamlit + Google Gemini + Plotly
     </div>
     """, unsafe_allow_html=True)
 
@@ -173,7 +174,7 @@ if uploaded_file is not None:
         # New file uploaded — process it
         with st.spinner(f"⚙️ Profiling **{uploaded_file.name}** ..."):
             try:
-                df = data_profiler.load_csv(uploaded_file)
+                df = data_profiler.load_dataset(uploaded_file)
                 profile = data_profiler.full_profile(df)
                 profile_text = data_profiler.profile_to_text(profile, df)
 
@@ -212,6 +213,9 @@ if uploaded_file is not None:
 
                 st.success(f"✅ Dataset loaded: {df.shape[0]:,} rows × {df.shape[1]} columns")
 
+            except ValueError as e:
+                st.error(f"❌ {e}")
+                st.stop()
             except Exception as e:
                 st.error(f"❌ Failed to load or profile the dataset: {e}")
                 st.code(traceback.format_exc())
@@ -223,9 +227,9 @@ if uploaded_file is not None:
 
 # ── Hero Header ───────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="smarteda-header">
-    <h1>🧠 SmartEDA</h1>
-    <p>LLM-Powered Automated Exploratory Data Analysis — Upload any CSV and let AI do the work</p>
+<div class="datalens-header">
+    <h1>🧠 DataLens AI</h1>
+    <p>LLM-Powered Automated Exploratory Data Analysis — Upload CSV, Excel or JSON and let AI do the work</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -236,8 +240,8 @@ if st.session_state.df is None:
         <div style="font-size:5rem; margin-bottom:1rem;">📊</div>
         <h2 style="color:#6C63FF; font-weight:700; margin-bottom:0.5rem;">Get Started</h2>
         <p style="color:#8B86C8; font-size:1.05rem; max-width:520px; margin:0 auto;">
-            Upload a CSV file from the sidebar to begin your automated analysis.
-            SmartEDA will profile your data, generate visualizations, and provide
+            Upload a CSV, Excel or JSON file from the sidebar to begin your automated analysis.
+            DataLens AI will profile your data, generate visualizations, and provide
             AI-powered insights — no coding required.
         </p>
     </div>
@@ -787,7 +791,7 @@ with tab6:
             st.download_button(
                 "⬇️ Download Query Result as CSV",
                 data=csv_data,
-                file_name="smarteda_query_result.csv",
+                file_name="DataLens_AI_query_result.csv",
                 mime="text/csv",
                 key="dl_sql_result",
             )
@@ -843,7 +847,7 @@ with tab7:
                     outlier_iqr=st.session_state.iqr_result,
                 )
 
-                report_name = f"SmartEDA_Report_{st.session_state.filename.replace('.csv', '')}.pdf"
+                report_name = f"DataLens_AI_Report_{Path(st.session_state.filename).stem}.pdf"
                 st.success("✅ PDF generated successfully!")
                 st.download_button(
                     label="⬇️ Download PDF Report",

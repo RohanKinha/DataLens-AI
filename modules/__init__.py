@@ -1,1 +1,1 @@
-# SmartEDA Modules Package
+# DataLens AI Modules Package

@@ -1,1 +1,1 @@
-# SmartEDA Utils Package
+# DataLens AI Utils Package

@@ -1,5 +1,5 @@
 """
-Outlier Detection Module for SmartEDA
+Outlier Detection Module for DataLens AI
 Implements IQR and Z-score based outlier detection.
 """
 

@@ -1,5 +1,5 @@
 """
-Utility Helpers for SmartEDA
+Utility Helpers for DataLens AI
 Shared formatting and display helpers used across the app.
 """
 
@@ -98,7 +98,7 @@ html, body, [class*="css"] {
 }
 
 /* Animated gradient header */
-.smarteda-header {
+.datalens-header {
     background: linear-gradient(135deg, #6C63FF 0%, #3B28CC 40%, #9B59B6 100%);
     background-size: 200% 200%;
     animation: gradientShift 6s ease infinite;
@@ -113,7 +113,7 @@ html, body, [class*="css"] {
     50%  { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
 }
-.smarteda-header h1 {
+.datalens-header h1 {
     color: #fff;
     font-size: 2.6rem;
     font-weight: 800;
@@ -121,7 +121,7 @@ html, body, [class*="css"] {
     margin: 0;
     text-shadow: 0 2px 16px rgba(0,0,0,0.3);
 }
-.smarteda-header p {
+.datalens-header p {
     color: rgba(255,255,255,0.85);
     font-size: 1.05rem;
     margin: 0.5rem 0 0;

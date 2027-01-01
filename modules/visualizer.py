@@ -1,5 +1,5 @@
 """
-Visualization Module for SmartEDA
+Visualization Module for DataLens AI
 Generates all Plotly charts for the automated visualization dashboard.
 """
 
@@ -11,7 +11,7 @@ from plotly.subplots import make_subplots
 from typing import List, Optional, Dict
 
 
-# ── Color palette consistent with SmartEDA's dark theme ──────────────────────
+# ── Color palette consistent with DataLens AI's dark theme ──────────────────────
 ACCENT = "#6C63FF"
 PALETTE = px.colors.qualitative.Vivid
 HEATMAP_COLORS = "RdBu_r"

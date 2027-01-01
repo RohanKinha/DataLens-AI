@@ -1,5 +1,5 @@
 ---
-title: SmartEDA
+title: DataLens AI
 emoji: 🧠
 colorFrom: indigo
 colorTo: purple
@@ -10,7 +10,7 @@ license: mit
 short_description: LLM-Powered Automated Exploratory Data Analysis Tool
 ---
 
-# 🧠 SmartEDA — LLM-Powered Automated EDA Tool
+# 🧠 DataLens AI — LLM-Powered Automated EDA Tool
 
 <div align="center">
 
@@ -19,7 +19,7 @@ short_description: LLM-Powered Automated Exploratory Data Analysis Tool
 ![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-5.19+-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)
 
-**Upload any CSV. Get full EDA in seconds. No code required.**
+**Upload CSV, Excel or JSON. Get full EDA in seconds. No code required.**
 
 </div>
 
@@ -27,9 +27,15 @@ short_description: LLM-Powered Automated Exploratory Data Analysis Tool
 
 ## Overview
 
-SmartEDA is an AI-powered Exploratory Data Analysis platform. Upload a CSV dataset and instantly get statistical profiling, interactive visualizations, Gemini-generated narrative insights, and a conversational interface to query your data in plain English — all without writing a single line of code.
+DataLens AI is an AI-powered Exploratory Data Analysis platform. Upload a CSV, Excel or JSON dataset and instantly get statistical profiling, interactive visualizations, Gemini-generated narrative insights, and a conversational interface to query your data in plain English — all without writing a single line of code.
 
 ---
+
+## Supported uploads
+
+- CSV (`.csv`) with a header row.
+- Excel (`.xlsx`, `.xls`) using the first worksheet and its first row as headers.
+- JSON (`.json`) as an array of records, a single flat record or an object of columns. Nested cells in records are preserved as JSON text.
 
 ## Features
 
@@ -48,8 +54,8 @@ SmartEDA is an AI-powered Exploratory Data Analysis platform. Upload a CSV datas
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/smartEDA.git
-cd smartEDA
+git clone https://github.com/RohanKinha/smartEDA.git DataLens-AI
+cd DataLens-AI
 pip install -r requirements.txt
 streamlit run app.py
 ```
@@ -63,7 +69,7 @@ App runs at **http://localhost:8501**
 ## Project Structure
 
 ```
-smartEDA/
+DataLens-AI/
 ├── app.py                   # Main Streamlit app (7 tabs)
 ├── requirements.txt
 ├── .streamlit/config.toml   # Dark theme config
@@ -106,7 +112,7 @@ smartEDA/
 
 ## Privacy
 
-Your CSV is processed **entirely locally**. Only the statistical profile (not raw data) is sent to the Gemini API. No data is stored or logged.
+Your dataset is processed **entirely locally**. Only the statistical profile (not raw data) is sent to the Gemini API. No data is stored or logged.
 
 ---
 

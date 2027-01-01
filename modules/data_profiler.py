@@ -1,7 +1,10 @@
 """
-Data Profiler Module for SmartEDA
-Computes comprehensive statistical metrics for any uploaded CSV dataset.
+Data Profiler Module for DataLens AI
+Computes comprehensive statistical metrics for any uploaded dataset.
 """
+
+import json
+from pathlib import Path
 
 import pandas as pd
 import numpy as np
@@ -9,48 +12,72 @@ from scipy import stats
 from typing import Dict, Any, Tuple, List
 
 
-def load_csv(uploaded_file) -> pd.DataFrame:
-    """
-    Load a CSV file from Streamlit's UploadedFile object.
-    Handles common encoding issues (BOM, latin-1, cp1252) and
-    strips hidden whitespace from string columns to ensure
-    accurate duplicate detection and profiling.
-    """
-    import io
+def _read_json(uploaded_file) -> pd.DataFrame:
+    try:
+        data = json.load(uploaded_file)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError("Invalid JSON. Check the file syntax and encoding.") from exc
 
-    raw_bytes = uploaded_file.read()
-    uploaded_file.seek(0)  # reset for potential re-read
+    if isinstance(data, list) and all(isinstance(row, dict) for row in data):
+        return pd.DataFrame(data)
+    if isinstance(data, dict):
+        if all(isinstance(value, (list, dict)) for value in data.values()):
+            return pd.DataFrame(data)
+        if all(not isinstance(value, (list, dict)) for value in data.values()):
+            return pd.DataFrame([data])
+    raise ValueError("Use a JSON array of records or an object of columns.")
 
-    # Try encodings in order of preference
-    encodings = ["utf-8-sig", "utf-8", "latin-1", "cp1252"]
-    df = None
-    last_err = None
-    for enc in encodings:
-        try:
-            df = pd.read_csv(io.BytesIO(raw_bytes), encoding=enc)
-            break
-        except Exception as e:
-            last_err = e
-            continue
 
-    if df is None:
-        raise ValueError(f"Failed to load CSV after trying multiple encodings: {last_err}")
+def load_dataset(uploaded_file) -> pd.DataFrame:
+    """Read a Streamlit upload and prepare a table for profiling."""
+    suffix = Path(uploaded_file.name).suffix.lower()
+    uploaded_file.seek(0)
+    try:
+        if suffix == ".csv":
+            try:
+                df = pd.read_csv(uploaded_file, encoding="utf-8-sig")
+            except UnicodeDecodeError:
+                uploaded_file.seek(0)
+                df = pd.read_csv(uploaded_file, encoding="latin-1")
+        elif suffix in (".xlsx", ".xls"):
+            try:
+                df = pd.read_excel(uploaded_file, sheet_name=0)
+            except ImportError:
+                raise
+            except Exception as exc:
+                raise ValueError("Could not read the first worksheet. Check that the workbook is valid and unencrypted.") from exc
+        elif suffix == ".json":
+            df = _read_json(uploaded_file)
+        else:
+            raise ValueError("Choose a CSV, Excel (.xlsx or .xls) or JSON file.")
+    finally:
+        uploaded_file.seek(0)
 
-    # Strip leading/trailing whitespace from ALL string columns
-    # (invisible whitespace causes false-negatives in duplicate detection)
-    for col in df.select_dtypes(include=["object"]).columns:
-        df[col] = df[col].str.strip()
+    if df.empty:
+        raise ValueError("The dataset must contain at least one column and one data row.")
+    df.columns = [str(name).strip() for name in df.columns]
+    if not df.columns.is_unique:
+        raise ValueError("Column names must be unique after trimming whitespace.")
 
-    # Also strip whitespace from column names themselves
-    df.columns = df.columns.str.strip()
-
+    for col in df.select_dtypes(include=["object", "string"]):
+        if df[col].dtype == object:
+            # Keep mixed Excel cells intact and make nested JSON values hashable.
+            df[col] = df[col].map(_clean_cell)
+        else:
+            df[col] = df[col].str.strip()
     return df
+
+
+def _clean_cell(value):
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return value.strip() if isinstance(value, str) else value
 
 
 def get_column_types(df: pd.DataFrame) -> Dict[str, List[str]]:
     """Separate columns into numeric and categorical."""
     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    categorical_cols = df.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
+    categorical_cols = df.select_dtypes(include=["object", "string", "category", "bool"]).columns.tolist()
     datetime_cols = df.select_dtypes(include=["datetime64"]).columns.tolist()
     return {
         "numeric": numeric_cols,
@@ -162,7 +189,7 @@ def _correlation_label(val: float) -> str:
 
 def compute_categorical_stats(df: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """Compute value counts for each categorical column."""
-    cat_cols = df.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
+    cat_cols = df.select_dtypes(include=["object", "string", "category", "bool"]).columns.tolist()
     result = {}
     for col in cat_cols:
         vc = df[col].value_counts().reset_index()

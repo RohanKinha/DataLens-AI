@@ -1,5 +1,5 @@
 """
-LLM Engine Module for SmartEDA
+LLM Engine Module for DataLens AI
 Uses Google Gemini to generate AI-powered insights, narratives, and chat responses.
 """
 
@@ -13,7 +13,7 @@ from typing import List, Dict, Optional, Generator
 
 GEMINI_MODEL = "gemini-2.5-flash"  # fast and capable; user can override
 
-SYSTEM_PROMPT_INSIGHTS = """You are SmartEDA's AI analyst — an expert data scientist who produces 
+SYSTEM_PROMPT_INSIGHTS = """You are DataLens AI's data analyst — an expert data scientist who produces
 clear, insightful, and actionable Exploratory Data Analysis reports for both technical and 
 non-technical audiences.
 
@@ -46,7 +46,7 @@ Flag anything unusual or concerning discovered in the profile.
 Be specific, data-driven, and actionable. Use the exact column names and numbers from the profile."""
 
 
-SYSTEM_PROMPT_CHAT = """You are SmartEDA's conversational data assistant — an expert data scientist 
+SYSTEM_PROMPT_CHAT = """You are DataLens AI's conversational data assistant — an expert data scientist
 helping users understand their dataset through natural language conversation.
 
 You have access to the dataset profile and can answer questions about:

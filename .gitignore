@@ -49,4 +49,4 @@ Thumbs.db
 
 # Docs
 *.docx
-SmartEDA_Synopsis.docx
+!DataLens_AI_Synopsis.docx

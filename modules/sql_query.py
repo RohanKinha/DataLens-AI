@@ -1,5 +1,5 @@
 """
-SQL Query Module for SmartEDA
+SQL Query Module for DataLens AI
 Enables SQL-based querying of uploaded DataFrames via pandasql.
 """
 
