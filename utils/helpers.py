@@ -125,5 +125,41 @@ hr {margin:.5rem 0 !important;border-color:#304059;}
     [data-testid="stMainBlockContainer"] {padding:3.2rem 1rem;}
     [data-testid="stMetric"] {padding:.65rem 1rem;}
 }
+.st-key-welcome {
+    background:radial-gradient(ellipse at 0 100%,#12405a66,transparent 60%),
+               radial-gradient(ellipse at 100% 0,#583aa744,transparent 65%),#142037;
+    border:1px solid #2b4261;border-radius:20px;padding:2.3rem 1rem;text-align:center;
+}
+.st-key-welcome h1 {font-size:clamp(1.8rem,3vw,2.55rem) !important;letter-spacing:-1.3px;}
+.st-key-welcome [data-testid="stMarkdownContainer"] p {
+    color:#bfd0e6;max-width:520px;margin:0 auto;line-height:1.65;
+}
+.st-key-welcome [data-testid="stElementContainer"]:has(.stButton) {margin:1rem auto 0;}
+.st-key-welcome h1, .st-key-welcome p, .st-key-welcome [data-testid="stText"],
+[class*="st-key-feature_"] p {text-align:center !important;}
+.st-key-welcome [data-testid="stHeadingWithActionElements"] {justify-content:center;}
+.st-key-welcome h1 {width:100%;}
+.st-key-welcome button[kind="primary"] {padding:.55rem 1.6rem;border-radius:10px;}
+.st-key-welcome button[kind="primary"] p {color:#0B1120;font-weight:650;}
+.lens-mark {margin:auto;display:flex;align-items:end;justify-content:center;gap:4px;
+    width:68px;height:68px;border-radius:50%;border:2px solid #38bdf8;padding:0 0 17px;
+    box-shadow:0 0 36px #38bdf833;background:#0e1c32;}
+.lens-mark i {width:6px;height:14px;border-radius:4px;background:#38bdf8;}
+.lens-mark i:nth-child(2) {height:24px;background:#a78bfa;}
+.lens-mark i:nth-child(3) {height:19px;background:#2dd4bf;}
+.lens-mark i:nth-child(4) {height:31px;}
+[class*="st-key-feature_"] {border-radius:14px;background:#172338;border:1px solid #273a55;
+    padding:1.05rem;min-height:155px;gap:.55rem;position:relative;}
+[class*="st-key-feature_"]:hover {border-color:#38bdf8;background:#1a2b44;}
+[class*="st-key-feature_"] button {padding:0;border:0;background:transparent;
+    justify-content:flex-start !important;text-align:left;}
+[class*="st-key-feature_"] button p {font-size:1rem;font-weight:650;color:#f8fafc;}
+[class*="st-key-feature_"] button span {color:#38bdf8;}
+.st-key-feature_auto_awesome button span,.st-key-feature_chat_bubble button span {color:#c4b5fd;}
+.st-key-feature_scatter_plot button span {color:#fbbf24;}
+.st-key-feature_terminal button span,.st-key-feature_description button span {color:#2dd4bf;}
+[class*="st-key-feature_"] p {font-size:.92rem;color:#b7c8df;line-height:1.5;}
+@media(max-width:760px){[class*="st-key-feature_"] {min-height:0;}}
+
 </style>
 """

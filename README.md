@@ -39,14 +39,14 @@ DataLens AI is an AI-powered Exploratory Data Analysis platform. Upload a CSV, E
 
 ## Features
 
-The dashboard opens with labeled sample sales data. Select **Upload Data** to replace it. Trends follow file order. Hover over marks for values, drag to zoom, double-click to reset or use the Plotly toolbar to export a PNG.
+Select **Get started** on Home to upload a dataset and open Data Profile. Hover over marks for values, drag to zoom, double-click to reset or use the Plotly toolbar to export a PNG.
 
 | Page | What it does |
 |-----|-------------|
-| **Overview** | Explore the sample or your own data, switch measures and compare category counts |
-| **Upload Data** | Replace the sample with CSV, Excel or JSON data |
+| **Home** | Start a new analysis or return to your active dataset |
+| **Upload Data** | Load a CSV, Excel or JSON file |
 | 📊 **Data Profile** | Shape, missing values, descriptive stats, skewness, kurtosis, correlations |
-| 📈 **Visualizations** | Histograms, heatmap, bar charts, scatter plots, pair plot (Plotly) |
+| 📈 **Visualizations** | Histograms, heatmap, bar charts, scatter plots, missing values (Plotly) |
 | 🤖 **AI Insights** | Gemini-generated narrative report with ML recommendations |
 | 💬 **Ask AI** | Multi-turn natural language Q&A about your dataset |
 | 🔍 **Outliers** | IQR + Z-score methods with visual box plots |

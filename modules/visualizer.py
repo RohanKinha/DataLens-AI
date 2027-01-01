@@ -37,29 +37,6 @@ def bars(counts, title="", height=320):
     return style(fig, title, height)
 
 
-def trend(series):
-    # Use row positions even for non-sequential dataframe indices.
-    y = series.reset_index(drop=True)
-    step = max(1, int(np.ceil(len(y) / 1500)))
-    values = y.groupby(y.index // step).mean() if step > 1 else y
-    x = values.index * step + 1
-    fig = go.Figure(go.Scatter(
-        x=x, y=values, name="Block mean" if step > 1 else str(series.name),
-        mode="lines+markers" if len(x) <= 80 else "lines",
-        line=dict(color=PALETTE[0], width=3), marker=dict(size=6),
-        fill="tozeroy", fillcolor="rgba(56,189,248,.12)",
-    ))
-    if len(values) > 2:
-        window = min(7, max(2, len(values) // 5))
-        fig.add_scatter(x=x, y=values.rolling(window).mean(), mode="lines",
-                        name=f"{window}-point average", line=dict(color=PALETTE[1], width=2.5))
-    style(fig, height=285)
-    fig.update_layout(hovermode="x unified", legend=dict(y=1.04, yanchor="bottom"),
-                      margin_t=38)
-    fig.update_xaxes(title="Row" if step == 1 else f"First row of each {step}-row block")
-    return fig
-
-
 def plot_distribution_histograms(df, numeric_cols):
     figures = []
     for col in numeric_cols:
@@ -162,19 +139,3 @@ def plot_outlier_boxplots(df, iqr_bounds, numeric_cols):
         fig.update_layout(showlegend=False)
         figures.append((col, style(fig, col)))
     return figures
-
-
-def plot_pairplot_matrix(df, numeric_cols, max_cols=5):
-    cols = numeric_cols[:max_cols]
-    if len(cols) < 2:
-        return None
-    color = _color_dimension(df, cols[0])
-    data = df[list(dict.fromkeys(cols + [color]))].dropna(subset=cols).copy()
-    if data.empty:
-        return None
-    if color not in cols:
-        data[color] = data[color].astype("string").fillna("(missing)")
-    fig = px.scatter_matrix(data, dimensions=cols, color=color,
-                            color_discrete_sequence=PALETTE, color_continuous_scale=RAMP)
-    fig.update_traces(diagonal_visible=False, marker=dict(size=5, opacity=.68))
-    return style(fig, height=650)

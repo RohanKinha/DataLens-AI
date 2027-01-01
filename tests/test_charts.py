@@ -3,13 +3,12 @@ import unittest
 import pandas as pd
 
 from modules import visualizer as charts
-from modules.dashboard import sample_data
 from modules.data_profiler import full_profile
 
 
 class ChartTests(unittest.TestCase):
     def test_category_colors_and_counts(self):
-        data = sample_data()
+        data = pd.DataFrame({"Category": ["A", "A", "B", "C"]})
         _, fig = charts.plot_categorical_bar_charts(data, ["Category"])[0]
         trace = fig.data[0]
         self.assertEqual(len(set(trace.marker.color)), data.Category.nunique())
@@ -24,19 +23,13 @@ class ChartTests(unittest.TestCase):
             if len(bars.y) > 1:
                 self.assertGreater(len(set(bars.marker.color)), 1)
 
-    def test_overview_uses_row_order_and_distinct_lines(self):
-        line, average = charts.trend(sample_data().Revenue).data
-        self.assertEqual(line.x[0], 1)
-        self.assertNotEqual(line.line.color, average.line.color)
-
     def test_relationships_without_categories(self):
-        df = sample_data()[["Revenue", "Orders"]]
+        df = pd.DataFrame({"Revenue": [1, 3, 4, 7], "Orders": [3, 5, 7, 8]})
         profile = full_profile(df)
         fig = charts.plot_correlation_heatmap(profile["corr_matrix"])
         self.assertEqual((fig.data[0].zmin, fig.data[0].zmax), (-1, 1))
         _, scatter = charts.plot_scatter_high_correlation(df, profile["top_correlations"])[0]
         self.assertEqual(len(scatter.data[0].marker.color), len(df))
-        self.assertIsNotNone(charts.plot_pairplot_matrix(df, list(df)))
 
     def test_outlier_highlights_follow_custom_bounds(self):
         df = pd.DataFrame({"score": [-1, 2, 3, 10]})

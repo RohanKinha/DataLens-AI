@@ -25,7 +25,7 @@ st.set_page_config(
 
 # ── Internal modules ──────────────────────────────────────────────────────────
 from modules import data_profiler, llm_engine, visualizer, outlier_detector, sql_query, pdf_exporter
-from modules.dashboard import overview, sample_data, show_chart
+from modules.dashboard import home, show_chart
 from utils.helpers import CARD_CSS, dtype_icon
 
 # ── Global CSS ────────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ st.markdown(CARD_CSS, unsafe_allow_html=True)
 # SESSION STATE INITIALISATION
 # ══════════════════════════════════════════════════════════════════════════════
 
-def init_session():
+def init_session(clear=False):
     defaults = {
         "df": None,
         "profile": None,
@@ -55,10 +55,9 @@ def init_session():
         "cat_figs": [],
         "scatter_figs": [],
         "outlier_figs": [],
-        "pairplot_fig": None,
     }
     for k, v in defaults.items():
-        if k not in st.session_state:
+        if k not in st.session_state or (clear and k not in {"gemini_key", "gemini_model", "key_validated"}):
             st.session_state[k] = v
 
 init_session()
@@ -72,33 +71,27 @@ def navigate(page):
     st.session_state.page = page
 
 
-def prepare_dataset(df, filename, sample=False):
+def prepare_dataset(df, filename):
     profile = data_profiler.full_profile(df)
     numeric = profile["column_types"]["numeric"]
     st.session_state.update(
-        df=df, filename=filename, sample=sample, profile=profile,
+        df=df, filename=filename, profile=profile,
         profile_text=data_profiler.profile_to_text(profile, df),
         dist_figs=visualizer.plot_distribution_histograms(df, numeric),
         cat_figs=visualizer.plot_categorical_bar_charts(df, profile["column_types"]["categorical"]),
         corr_fig=visualizer.plot_correlation_heatmap(profile["corr_matrix"]),
         missing_fig=visualizer.plot_missing_values(profile["missing_info"]),
         scatter_figs=visualizer.plot_scatter_high_correlation(df, profile["top_correlations"]),
-        pairplot_fig=visualizer.plot_pairplot_matrix(df, numeric),
         insights_text=None, chat_history=[], iqr_result=None, zscore_result=None, outlier_figs=[],
     )
 
 
-if st.session_state.df is None:
-    prepare_dataset(sample_data(), "Sample sales", sample=True)
-st.session_state.setdefault("page", "Overview")
-st.session_state.setdefault("sample", False)
-
 pages = {
-    "Overview": "dashboard", "Upload Data": "upload", "Data Profile": "database",
+    "Home": "home", "Upload Data": "upload", "Data Profile": "database",
     "Visualizations": "monitoring", "AI Insights": "auto_awesome", "Ask AI": "chat_bubble",
     "Outliers": "scatter_plot", "SQL Query": "terminal", "Reports": "description",
 }
-page = st.session_state.page
+page = st.session_state.setdefault("page", "Home")
 with st.sidebar:
     st.markdown('<div class="brand"><span></span>DataLens AI</div>', unsafe_allow_html=True)
     with st.container(key="navigation"):
@@ -106,8 +99,9 @@ with st.sidebar:
             st.button(label, icon=f":material/{icon}:", on_click=navigate, args=(label,),
                       type="primary" if page == label else "secondary", use_container_width=True)
     st.divider()
-    st.caption("ACTIVE DATASET")
-    st.text(st.session_state.filename)
+    if st.session_state.filename:
+        st.caption("ACTIVE DATASET")
+        st.text(st.session_state.filename)
     with st.expander("AI settings", icon=":material/tune:"):
         # ── Gemini API Key ─────────────────────────────────────────────────────
         st.markdown("Gemini API key")
@@ -144,14 +138,16 @@ with st.sidebar:
 
 df = st.session_state.df
 profile = st.session_state.profile
-heading, action = st.columns([3, 1], vertical_alignment="center")
-heading.title("Analytics Overview" if page == "Overview" else page)
-if page == "Overview":
-    action.button("Upload data", icon=":material/upload:", on_click=navigate,
-                  args=("Upload Data",), use_container_width=True)
-    st.caption("Exploring sample sales data. Upload a file to analyze your own dataset."
-               if st.session_state.sample else "Explore your dataset at a glance.")
-    overview(df, profile, navigate)
+if page == "Home":
+    home(navigate, pages, st.session_state.filename)
+    st.stop()
+
+st.title(page)
+if df is None and page != "Upload Data":
+    st.info(f"Upload a dataset to use {page}.")
+    st.button("Upload data", icon=":material/upload:", type="primary",
+              on_click=navigate, args=("Upload Data",))
+    st.stop()
 
 if page == "Upload Data":
     st.caption("Upload a CSV, Excel or JSON file up to 200 MB. Excel uses the first worksheet.")
@@ -164,11 +160,11 @@ if page == "Upload Data":
             except Exception as error:
                 st.error(f"Could not load the dataset. {error}")
             else:
-                navigate("Overview")
+                navigate("Data Profile")
                 st.rerun()
-    if not st.session_state.sample and st.button("Clear dataset and return to sample"):
-        prepare_dataset(sample_data(), "Sample sales", sample=True)
-        navigate("Overview")
+    if df is not None and st.button("Clear dataset"):
+        init_session(clear=True)
+        navigate("Home")
         st.rerun()
 
 if page == "Data Profile":
@@ -271,7 +267,7 @@ if page == "Visualizations":
     st.caption("Hover for values, drag to zoom and double-click to reset. Use the toolbar to pan or save an image.")
     viz_choice = st.radio(
         "Chart Category",
-        options=["📊 Distributions", "🔥 Correlation Heatmap", "🏷 Categorical", "❓ Missing Values", "🔗 Scatter Plots", "📐 Pair Plot"],
+        options=["📊 Distributions", "🔥 Correlation Heatmap", "🏷 Categorical", "❓ Missing Values", "🔗 Scatter Plots"],
         horizontal=True,
         label_visibility="collapsed",
     )
@@ -343,15 +339,6 @@ if page == "Visualizations":
                         pair_name, fig = scatter_figs[i + j]
                         with c:
                             show_chart(fig, key=f"scatter_{pair_name}")
-
-    elif viz_choice == "📐 Pair Plot":
-        pairplot_fig = st.session_state.pairplot_fig
-        if pairplot_fig is None:
-            st.info("Need ≥ 2 numeric columns to generate a pair plot.")
-        else:
-            st.markdown("#### Scatter Matrix (Pair Plot) — First 5 Numeric Columns")
-            show_chart(pairplot_fig, key="pairplot")
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 3 — AI INSIGHTS
